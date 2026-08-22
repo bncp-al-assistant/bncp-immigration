@@ -314,18 +314,31 @@ function selectType(val,el){
   document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('selected'));
   el.classList.add('selected');
   document.getElementById('f_type').value=val;
-  const dep=document.getElementById('lbl_dep');
-  const arr=document.getElementById('lbl_arr');
+
+  const depLabel=document.getElementById('lbl_dep');
+  const arrLabel=document.getElementById('lbl_arr');
+  const depInput=document.getElementById('f_departure');
+  const arrInput=document.getElementById('f_arrival');
+
+  // 모두 초기화
+  depInput.disabled=false;depInput.style.opacity='1';depInput.value='';
+  arrInput.disabled=false;arrInput.style.opacity='1';arrInput.value='';
+
   if(val==='assignment'){
-    dep.innerHTML='한국 출발일 <span class="req">*</span>';
-    arr.textContent='이라크 도착일';
+    // 부임: 이라크 도착일만 입력, 출발일 비활성
+    depLabel.innerHTML='이라크 출발일';
+    arrLabel.innerHTML='이라크 도착일 <span class="req">*</span>';
+    depInput.disabled=true;depInput.style.opacity='0.35';
   } else if(val==='repatriate'){
-    dep.innerHTML='이라크 출발일(귀임) <span class="req">*</span>';
-    arr.textContent='한국 도착일';
+    // 귀임: 이라크 출발일만 입력, 도착일 비활성
+    depLabel.innerHTML='이라크 출발일(귀임) <span class="req">*</span>';
+    arrLabel.innerHTML='이라크 도착일';
+    arrInput.disabled=true;arrInput.style.opacity='0.35';
   } else {
-    dep.innerHTML='이라크 출발일 <span class="req">*</span>';
-    arr.textContent='이라크 도착일';
+    depLabel.innerHTML='이라크 출발일 <span class="req">*</span>';
+    arrLabel.innerHTML='이라크 도착일';
   }
+
   const hint=document.getElementById('typeHint');
   hint.style.display='block';
   hint.textContent='💡 '+TYPE_HINT[val];
@@ -335,6 +348,10 @@ function resetForm(){
   ['f_name','f_englishName','f_departure','f_arrival','f_note'].forEach(id=>document.getElementById(id).value='');
   ['f_team','f_rank','f_reason'].forEach(id=>document.getElementById(id).selectedIndex=0);
   document.getElementById('f_type').value='';
+  document.getElementById('f_departure').disabled=false;document.getElementById('f_departure').style.opacity='1';
+  document.getElementById('f_arrival').disabled=false;document.getElementById('f_arrival').style.opacity='1';
+  document.getElementById('lbl_dep').innerHTML='이라크 출발일 <span class="req">*</span>';
+  document.getElementById('lbl_arr').textContent='이라크 도착일';
   document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('selected'));
   document.getElementById('typeHint').style.display='none';
   document.getElementById('applySuccess').style.display='none';
@@ -350,7 +367,12 @@ async function submitRequest(){
   if(!englishName){alert('영문명을 입력해주세요.');return;}
   if(!team){alert('소속팀을 선택해주세요.');return;}
   if(!requestType){alert('신청 유형을 선택해주세요.');return;}
-  if(!departure){alert('출발일을 입력해주세요.');return;}
+  // 부임: 도착일 필수 / 귀임: 출발일 필수 / 나머지: 출발일 필수
+  if(requestType==='assignment'){
+    if(!document.getElementById('f_arrival').value){alert('이라크 도착일을 입력해주세요.');return;}
+  } else {
+    if(!departure){alert('이라크 출발일을 입력해주세요.');return;}
+  }
 
   const btn=event.target;btn.disabled=true;btn.textContent='신청 중...';
   try{
