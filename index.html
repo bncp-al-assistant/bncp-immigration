@@ -187,38 +187,67 @@ tr:hover td{background:#fff8f5}
 
     <div class="card">
       <div class="card-title">📅 출입국 일정</div>
-      <div class="form-grid three" id="scheduleGrid">
-        <div class="form-group">
-          <label id="lbl_arr">이라크 도착일</label>
-          <input type="date" id="f_arrival">
-        </div>
-        <div class="form-group">
-          <label id="lbl_dep">이라크 출발일 <span class="req">*</span></label>
-          <input type="date" id="f_departure">
-        </div>
-        <div class="form-group full">
-          <label>비고 / 특이사항</label>
-          <input type="text" id="f_note" placeholder="예: 경조사 긴급 발권, 보딩패스 첨부 필요 등">
-        </div>
-      </div>
-      <!-- 이라크 도착 출장(biz_in) 항공편 직접 입력 -->
-      <div id="bizInTicket" style="display:none;margin-top:16px;background:#f0f7ff;border:1px solid #b3d4f5;border-radius:10px;padding:16px">
-        <div style="font-size:13px;font-weight:700;color:#1a6db5;margin-bottom:12px">✈️ 항공편 정보 직접 입력 (이라크 도착 출장)</div>
+
+      <!-- 기본: 휴가/복귀, 출장(이라크출발), 귀임, 부임 -->
+      <div id="scheduleDefault">
         <div class="form-grid three">
           <div class="form-group">
-            <label>항공편명</label>
-            <input type="text" id="f_biz_airline" placeholder="예: EK 944">
+            <label id="lbl_dep">이라크 출발일 <span class="req">*</span></label>
+            <input type="date" id="f_departure">
           </div>
           <div class="form-group">
-            <label>출발 시간</label>
-            <input type="text" id="f_biz_deptime" placeholder="예: 15:55">
+            <label id="lbl_arr">이라크 도착일</label>
+            <input type="date" id="f_arrival">
           </div>
-          <div class="form-group">
-            <label>도착 시간</label>
-            <input type="text" id="f_biz_arrtime" placeholder="예: 21:30">
+          <div class="form-group full">
+            <label>비고 / 특이사항</label>
+            <input type="text" id="f_note" placeholder="예: 경조사 긴급 발권, 보딩패스 첨부 필요 등">
           </div>
         </div>
       </div>
+
+      <!-- 출장(이라크도착) 전용 레이아웃 -->
+      <div id="scheduleArr" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+          <!-- 이라크 도착 -->
+          <div style="background:#f0f7ff;border:1px solid #b3d4f5;border-radius:10px;padding:14px">
+            <div style="font-size:12px;font-weight:700;color:#2980b9;margin-bottom:10px">🛬 이라크 도착</div>
+            <div class="form-group" style="margin-bottom:8px">
+              <label>이라크 도착일 <span class="req">*</span></label>
+              <input type="date" id="f_arrival_in">
+            </div>
+            <div class="form-group" style="margin-bottom:8px">
+              <label>도착 항공편명</label>
+              <input type="text" id="f_arr_airline" placeholder="예: EK 943">
+            </div>
+            <div class="form-group">
+              <label>이라크 도착 시간</label>
+              <input type="text" id="f_arr_time" placeholder="예: 14:25">
+            </div>
+          </div>
+          <!-- 이라크 출발 -->
+          <div style="background:#fff8f0;border:1px solid #ffd4a8;border-radius:10px;padding:14px">
+            <div style="font-size:12px;font-weight:700;color:#ff6b00;margin-bottom:10px">🛫 이라크 출발 (귀국)</div>
+            <div class="form-group" style="margin-bottom:8px">
+              <label>이라크 출발일</label>
+              <input type="date" id="f_departure_in">
+            </div>
+            <div class="form-group" style="margin-bottom:8px">
+              <label>출발 항공편명</label>
+              <input type="text" id="f_dep_airline" placeholder="예: EK 944">
+            </div>
+            <div class="form-group">
+              <label>이라크 출발 시간</label>
+              <input type="text" id="f_dep_time" placeholder="예: 15:55">
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>비고 / 특이사항</label>
+          <input type="text" id="f_note_in" placeholder="예: 팀장 사전 승인 완료 등">
+        </div>
+      </div>
+
     </div>
 
     <div class="btn-row">
@@ -293,30 +322,22 @@ tr:hover td{background:#fff8f5}
             <input type="text" id="modalDepAirline" placeholder="예: EK 944">
           </div>
           <div class="form-group">
-            <label>출발 시간</label>
+            <label>이라크 출발 시간</label>
             <input type="text" id="modalDepTime" placeholder="예: 15:55">
-          </div>
-          <div class="form-group full">
-            <label>도착 시간</label>
-            <input type="text" id="modalDepArrTime" placeholder="예: 06:30 (+1)">
           </div>
         </div>
       </div>
 
       <div id="returnSection" style="background:#fafafa;border:1px solid #e8e8e8;border-radius:8px;padding:14px;margin-bottom:12px">
-        <div style="font-size:12px;font-weight:700;color:#2980b9;margin-bottom:10px">🛬 이라크 도착 항공편 (복귀)</div>
+        <div style="font-size:12px;font-weight:700;color:#2980b9;margin-bottom:10px">🛬 이라크 도착 항공편</div>
         <div class="form-grid" style="gap:10px">
           <div class="form-group">
             <label>편명</label>
             <input type="text" id="modalArrAirline" placeholder="예: TK 842">
           </div>
           <div class="form-group">
-            <label>출발 시간</label>
-            <input type="text" id="modalArrDepTime" placeholder="예: 09:30">
-          </div>
-          <div class="form-group full">
-            <label>도착 시간</label>
-            <input type="text" id="modalArrArrTime" placeholder="예: 14:25">
+            <label>이라크 도착 시간</label>
+            <input type="text" id="modalArrTime" placeholder="예: 14:25">
           </div>
         </div>
       </div>
@@ -367,34 +388,38 @@ function selectType(val,el){
   const arrLabel=document.getElementById('lbl_arr');
   const depInput=document.getElementById('f_departure');
   const arrInput=document.getElementById('f_arrival');
-  const bizInTicket=document.getElementById('bizInTicket');
+  const schedDefault=document.getElementById('scheduleDefault');
+  const schedArr=document.getElementById('scheduleArr');
 
+  // 기본 레이아웃 초기화
   depInput.disabled=false; depInput.style.opacity='1'; depInput.value='';
   arrInput.disabled=false; arrInput.style.opacity='1'; arrInput.value='';
-  bizInTicket.style.display='none';
+  schedDefault.style.display='block';
+  schedArr.style.display='none';
 
   if(val==='assignment'){
-    // 부임: 도착일만
-    arrLabel.innerHTML='이라크 도착일 <span class="req">*</span>';
+    // 부임: 이라크 도착일만
     depLabel.innerHTML='이라크 출발일';
+    arrLabel.innerHTML='이라크 도착일 <span class="req">*</span>';
     depInput.disabled=true; depInput.style.opacity='0.35';
   } else if(val==='repatriate'){
-    // 귀임: 출발일만
+    // 귀임: 이라크 출발일만
     depLabel.innerHTML='이라크 출발일(귀임) <span class="req">*</span>';
     arrLabel.innerHTML='이라크 도착일';
     arrInput.disabled=true; arrInput.style.opacity='0.35';
-  } else if(val==='biz_in'){
-    // 이라크 도착 출장: 도착일만 + 항공편 직접입력
-    arrLabel.innerHTML='이라크 도착일 <span class="req">*</span>';
-    depLabel.innerHTML='이라크 출발일';
-    depInput.disabled=true; depInput.style.opacity='0.35';
-    bizInTicket.style.display='block';
   } else if(val==='biz_out'){
-    // 이라크 출발 출장
+    // 이라크 출발 출장: 출발일 앞, 도착일 뒤 (휴가와 동일)
     depLabel.innerHTML='이라크 출발일 <span class="req">*</span>';
     arrLabel.innerHTML='이라크 도착일';
+  } else if(val==='biz_in'){
+    // 이라크 도착 출장: 전용 레이아웃 사용
+    schedDefault.style.display='none';
+    schedArr.style.display='block';
+    // biz_in 필드 초기화
+    ['f_arrival_in','f_departure_in','f_arr_airline','f_arr_time','f_dep_airline','f_dep_time','f_note_in']
+      .forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
   } else {
-    // 휴가/복귀
+    // 휴가/복귀: 출발일 앞, 도착일 뒤
     depLabel.innerHTML='이라크 출발일 <span class="req">*</span>';
     arrLabel.innerHTML='이라크 도착일';
   }
@@ -405,14 +430,17 @@ function selectType(val,el){
 }
 
 function resetForm(){
-  ['f_name','f_englishName','f_departure','f_arrival','f_note','f_biz_airline','f_biz_deptime','f_biz_arrtime'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['f_name','f_englishName','f_departure','f_arrival','f_note',
+   'f_arrival_in','f_departure_in','f_arr_airline','f_arr_time','f_dep_airline','f_dep_time','f_note_in']
+    .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   ['f_team','f_rank'].forEach(id=>document.getElementById(id).selectedIndex=0);
   document.getElementById('f_type').value='';
   document.getElementById('f_departure').disabled=false; document.getElementById('f_departure').style.opacity='1';
   document.getElementById('f_arrival').disabled=false; document.getElementById('f_arrival').style.opacity='1';
   document.getElementById('lbl_dep').innerHTML='이라크 출발일 <span class="req">*</span>';
   document.getElementById('lbl_arr').textContent='이라크 도착일';
-  document.getElementById('bizInTicket').style.display='none';
+  document.getElementById('scheduleDefault').style.display='block';
+  document.getElementById('scheduleArr').style.display='none';
   document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('selected'));
   document.getElementById('typeHint').style.display='none';
   document.getElementById('applySuccess').style.display='none';
@@ -431,25 +459,45 @@ async function submitRequest(){
   if(!team){alert('소속팀을 선택해주세요.');return;}
   if(!requestType){alert('신청 유형을 선택해주세요.');return;}
   if(requestType==='assignment'||requestType==='biz_in'){
-    if(!arrival){alert('이라크 도착일을 입력해주세요.');return;}
+    if(requestType==='biz_in'){
+      const arrIn=document.getElementById('f_arrival_in').value;
+      if(!arrIn){alert('이라크 도착일을 입력해주세요.');return;}
+    } else {
+      if(!arrival){alert('이라크 도착일을 입력해주세요.');return;}
+    }
   } else {
     if(!departure){alert('이라크 출발일을 입력해주세요.');return;}
   }
 
   const btn=event.target; btn.disabled=true; btn.textContent='신청 중...';
+
+  // biz_in은 전용 필드에서 데이터 수집
+  let submitData;
+  if(requestType==='biz_in'){
+    submitData={
+      name, englishName, team,
+      rank: document.getElementById('f_rank').value,
+      requestType,
+      departure: document.getElementById('f_departure_in').value,
+      arrival:   document.getElementById('f_arrival_in').value,
+      note: document.getElementById('f_note_in').value,
+      arrAirline: document.getElementById('f_arr_airline').value,
+      arrArrTime: document.getElementById('f_arr_time').value,
+      depAirline: document.getElementById('f_dep_airline').value,
+      depTime2:   document.getElementById('f_dep_time').value,
+    };
+  } else {
+    submitData={
+      name, englishName, team,
+      rank: document.getElementById('f_rank').value,
+      requestType, departure, arrival,
+      note: document.getElementById('f_note').value,
+    };
+  }
   try{
     const res=await fetch(API,{
       method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({type:'immigration_request_submit', data:{
-        name, englishName, team,
-        rank: document.getElementById('f_rank').value,
-        requestType, departure, arrival,
-        note: document.getElementById('f_note').value,
-        // biz_in 항공편 직접 입력
-        bizAirline: document.getElementById('f_biz_airline')?.value||'',
-        bizDepTime: document.getElementById('f_biz_deptime')?.value||'',
-        bizArrTime: document.getElementById('f_biz_arrtime')?.value||'',
-      }})
+      body:JSON.stringify({type:'immigration_request_submit', data: submitData})
     });
     const data=await res.json();
     if(!data.success) throw new Error(data.error);
@@ -512,11 +560,10 @@ function renderTable(){
   tbody.innerHTML=filtered.map(r=>{
     // 이라크 출발일 + 출발 항공편
     const depTicket = r.status==='APPROVED'&&r.depAirline
-      ? `<div style="margin-top:4px;font-size:12px;color:#1a6db5;font-weight:600">✈️ ${r.depAirline}</div>${r.depTime2?`<div style="font-size:11px;color:#555">출발 ${r.depTime2}</div>`:''}${r.depArrTime?`<div style="font-size:11px;color:#555">도착 ${r.depArrTime}</div>`:''}`
+      ? `<div style="margin-top:4px;font-size:12px;color:#1a6db5;font-weight:600">✈️ ${r.depAirline}</div>${r.depTime2?`<div style="font-size:11px;color:#555">출발 ${r.depTime2}</div>`:''}`
       : '';
-    // 이라크 도착일 + 도착 항공편
     const arrTicket = r.status==='APPROVED'&&r.arrAirline
-      ? `<div style="margin-top:4px;font-size:12px;color:#2980b9;font-weight:600">✈️ ${r.arrAirline}</div>${r.arrDepTime?`<div style="font-size:11px;color:#555">출발 ${r.arrDepTime}</div>`:''}${r.arrArrTime?`<div style="font-size:11px;color:#555">도착 ${r.arrArrTime}</div>`:''}`
+      ? `<div style="margin-top:4px;font-size:12px;color:#2980b9;font-weight:600">✈️ ${r.arrAirline}</div>${r.arrArrTime?`<div style="font-size:11px;color:#555">도착 ${r.arrArrTime}</div>`:''}`
       : '';
 
     const actions=r.status==='PENDING'
@@ -560,7 +607,7 @@ function openReview(id,action){
   // 초기화
   document.getElementById('modalPassword').value='';
   document.getElementById('passwordError').style.display='none';
-  ['modalDepAirline','modalDepTime','modalDepArrTime','modalArrAirline','modalArrDepTime','modalArrArrTime','modalNote']
+  ['modalDepAirline','modalDepTime','modalArrAirline','modalArrTime','modalNote']
     .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   document.getElementById('reviewModal').classList.add('open');
 }
@@ -579,10 +626,8 @@ async function confirmReview(){
       password,
       depAirline: (document.getElementById('modalDepAirline')||{}).value||'',
       depTime2:   (document.getElementById('modalDepTime')||{}).value||'',
-      depArrTime: (document.getElementById('modalDepArrTime')||{}).value||'',
       arrAirline: (document.getElementById('modalArrAirline')||{}).value||'',
-      arrDepTime: (document.getElementById('modalArrDepTime')||{}).value||'',
-      arrArrTime: (document.getElementById('modalArrArrTime')||{}).value||'',
+      arrArrTime: (document.getElementById('modalArrTime')||{}).value||'',
       reviewNote: (document.getElementById('modalNote')||{}).value||'',
     };
     const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
