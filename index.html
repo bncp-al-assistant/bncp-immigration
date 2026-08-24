@@ -13,7 +13,7 @@ body{background:#f5f6fa;color:#1a1a2e;font-family:'Segoe UI',sans-serif;min-heig
 .tab-bar{background:#fff;display:flex;padding:0 32px;border-bottom:1px solid #e0e0e0}
 .tab{padding:14px 28px;font-size:14px;cursor:pointer;border-bottom:3px solid transparent;color:#888;background:none;border-top:none;border-left:none;border-right:none;font-weight:500;transition:all .15s}
 .tab.active{color:#ff6b00;border-bottom-color:#ff6b00;font-weight:700}
-.main{max-width:1400px;margin:0 auto;padding:28px 32px 80px}
+.main{max-width:100%;margin:0 auto;padding:20px 24px 80px}
 .card{background:#fff;border:1px solid #e8e8e8;border-radius:12px;padding:24px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
 .card-title{font-size:14px;font-weight:700;color:#ff6b00;margin-bottom:16px}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -206,10 +206,13 @@ tr:hover td{background:#fff8f5}
     <div class="card">
       <div class="card-title">🔍 조회 및 처리</div>
       <div class="filter-bar">
-        <select id="filterStatus"><option value="">전체 상태</option><option value="PENDING">검토 대기</option><option value="APPROVED">발권 완료</option><option value="REJECTED">반려</option></select>
-        <select id="filterType"><option value="">전체 유형</option><option value="vacation">휴가/복귀</option><option value="assignment">부임</option><option value="repatriate">귀임</option><option value="biz">출장</option></select>
+        <select id="filterStatus"><option value="">전체 상태</option><option value="PENDING">검토 대기</option><option value="APPROVED">발권 완료</option></select>
         <select id="filterTeam"><option value="">전체 팀</option><option>공사팀</option><option>사업관리팀</option><option>관리재경팀</option><option>경호경비팀</option><option>이라크지사</option></select>
-        <input type="text" id="filterName" placeholder="이름 검색" style="width:120px">
+        <input type="text" id="filterName" placeholder="이름 검색" style="width:110px">
+        <span style="font-size:13px;color:#666;white-space:nowrap">기간</span>
+        <input type="date" id="filterDateFrom" style="width:140px">
+        <span style="font-size:13px;color:#666">~</span>
+        <input type="date" id="filterDateTo" style="width:140px">
         <button class="btn btn-primary btn-sm" onclick="loadAdminList()">조회</button>
         <button class="btn btn-sm" onclick="exportCSV()">📥 CSV</button>
       </div>
@@ -219,12 +222,13 @@ tr:hover td{background:#fff8f5}
           <thead>
             <tr>
               <th>신청일</th><th>이름</th><th>영문명</th><th>팀</th><th>직급</th><th>유형</th>
-              <th>이라크 출발일</th><th>이라크 도착일</th>
-              <th>항공권 발권</th><th>발권 정보</th><th>처리</th>
+              <th>이라크 출발일<br><span style="font-weight:400;color:#aaa;font-size:11px">항공편</span></th>
+              <th>이라크 도착일<br><span style="font-weight:400;color:#aaa;font-size:11px">항공편</span></th>
+              <th>항공권 발권</th><th>처리</th>
             </tr>
           </thead>
           <tbody id="adminTbody">
-            <tr><td colspan="11" style="text-align:center;padding:40px;color:#aaa">조회 버튼을 눌러 현황을 불러오세요.</td></tr>
+            <tr><td colspan="10" style="text-align:center;padding:40px;color:#aaa">조회 버튼을 눌러 현황을 불러오세요.</td></tr>
           </tbody>
         </table>
       </div>
@@ -409,7 +413,7 @@ async function submitRequest(){
 
 async function loadAdminList(){
   const tbody=document.getElementById('adminTbody');
-  tbody.innerHTML='<tr><td colspan="11" style="text-align:center;padding:40px;color:#aaa">불러오는 중...</td></tr>';
+  tbody.innerHTML='<tr><td colspan="10" style="text-align:center;padding:40px;color:#aaa">불러오는 중...</td></tr>';
   try{
     const res=await fetch(`${API}?type=immigration_requests_list`);
     const data=await res.json();
@@ -417,57 +421,69 @@ async function loadAdminList(){
     allRequests=data.requests;
     renderTable();
   }catch(e){
-    tbody.innerHTML=`<tr><td colspan="11" style="text-align:center;padding:40px;color:#e74c3c">로드 실패: ${e.message}</td></tr>`;
+    tbody.innerHTML=`<tr><td colspan="10" style="text-align:center;padding:40px;color:#e74c3c">로드 실패: ${e.message}</td></tr>`;
   }
 }
 
 function renderTable(){
   const sf=document.getElementById('filterStatus').value;
-  const tf=document.getElementById('filterType').value;
   const teamF=document.getElementById('filterTeam').value;
   const nf=document.getElementById('filterName').value.trim();
-  const filtered=allRequests.filter(r=>
-    (!sf||r.status===sf)&&(!tf||r.requestType===tf)&&
-    (!teamF||r.team===teamF)&&(!nf||r.name.includes(nf))
-  );
+  const dateFrom=document.getElementById('filterDateFrom').value;
+  const dateTo=document.getElementById('filterDateTo').value;
+
+  const filtered=allRequests.filter(r=>{
+    if(sf && r.status!==sf) return false;
+    if(teamF && r.team!==teamF) return false;
+    if(nf && !r.name.includes(nf)) return false;
+    // 기간 필터: 이라크 출발일 또는 이라크 도착일 중 하나라도 기간에 걸리면 포함
+    if(dateFrom||dateTo){
+      const dep=r.departure||'';
+      const arr=r.arrival||'';
+      const depMatch=dep&&(!dateFrom||dep>=dateFrom)&&(!dateTo||dep<=dateTo);
+      const arrMatch=arr&&(!dateFrom||arr>=dateFrom)&&(!dateTo||arr<=dateTo);
+      if(!depMatch&&!arrMatch) return false;
+    }
+    return true;
+  });
+
   const tbody=document.getElementById('adminTbody');
   if(!filtered.length){
-    tbody.innerHTML='<tr><td colspan="11" style="text-align:center;padding:40px;color:#aaa">조회 결과가 없습니다.</td></tr>';
+    tbody.innerHTML='<tr><td colspan="10" style="text-align:center;padding:40px;color:#aaa">조회 결과가 없습니다.</td></tr>';
     return;
   }
+  const tc=t=>t==='vacation'?'badge-vacation':t==='biz'?'badge-biz':'badge-gray';
+  const statusBadge=r=>r.status==='PENDING'
+    ?'<span class="badge badge-pending">검토 대기</span>'
+    :r.status==='APPROVED'
+    ?'<span class="badge badge-approved">발권 완료 ✅</span>'
+    :'<span class="badge badge-rejected">반려</span>';
+
   tbody.innerHTML=filtered.map(r=>{
-    const tc=r.requestType==='vacation'?'badge-vacation':r.requestType==='biz'?'badge-biz':'badge-gray';
-    const statusBadge = r.status==='PENDING'
-      ? '<span class="badge badge-pending">검토 대기</span>'
-      : r.status==='APPROVED'
-      ? '<span class="badge badge-approved">발권 완료 ✅</span>'
-      : '<span class="badge badge-rejected">반려</span>';
+    // 이라크 출발일 + 출발 항공편
+    const depTicket = r.status==='APPROVED'&&r.depAirline
+      ? `<div style="margin-top:4px;font-size:12px;color:#1a6db5;font-weight:600">✈️ ${r.depAirline}</div>${r.depTime2?`<div style="font-size:11px;color:#555">출발 ${r.depTime2}</div>`:''}${r.depArrTime?`<div style="font-size:11px;color:#555">도착 ${r.depArrTime}</div>`:''}`
+      : '';
+    // 이라크 도착일 + 도착 항공편
+    const arrTicket = r.status==='APPROVED'&&r.arrAirline
+      ? `<div style="margin-top:4px;font-size:12px;color:#2980b9;font-weight:600">✈️ ${r.arrAirline}</div>${r.arrDepTime?`<div style="font-size:11px;color:#555">출발 ${r.arrDepTime}</div>`:''}${r.arrArrTime?`<div style="font-size:11px;color:#555">도착 ${r.arrArrTime}</div>`:''}`
+      : '';
 
-    // 발권 정보
-    let ticketInfo = '-';
-    if(r.status==='APPROVED'){
-      const dep = r.depAirline ? `<div style="font-size:12px;margin-bottom:6px"><span style="color:#ff6b00;font-weight:700">🛫 이라크 출발</span><br><b>${r.depAirline}</b>${r.depTime2?' '+r.depTime2:''}${r.depArrTime?' → '+r.depArrTime:''}</div>` : '';
-      const arr = r.arrAirline ? `<div style="font-size:12px"><span style="color:#2980b9;font-weight:700">🛬 이라크 도착</span><br><b>${r.arrAirline}</b>${r.arrDepTime?' '+r.arrDepTime:''}${r.arrArrTime?' → '+r.arrArrTime:''}</div>` : '';
-      ticketInfo = (dep||arr) ? dep+arr : '-';
-    }
-
-    const actions = r.status==='PENDING'
-      ? `<button class="btn btn-sm btn-success" onclick="openReview('${r.id}','approve')" style="margin-right:4px;margin-bottom:4px">발권 완료 처리</button>
-         <button class="btn btn-sm btn-danger-outline" onclick="openReview('${r.id}','reject')">반려</button>`
-      : `<span style="font-size:11px;color:#aaa">${r.reviewer||''}<br>${r.reviewedAt?r.reviewedAt.slice(0,10):''}</span>`;
+    const actions=r.status==='PENDING'
+      ?`<button class="btn btn-sm btn-success" onclick="openReview('${r.id}','approve')" style="margin-right:4px;margin-bottom:4px;white-space:nowrap">발권 완료</button><button class="btn btn-sm btn-danger-outline" onclick="openReview('${r.id}','reject')" style="white-space:nowrap">반려</button>`
+      :`<span style="font-size:11px;color:#aaa">${r.reviewer||''}<br>${r.reviewedAt?r.reviewedAt.slice(0,10):''}</span>`;
 
     return `<tr>
-      <td style="color:#aaa">${r.submittedAt.slice(0,10)}</td>
-      <td style="font-weight:700">${r.name}</td>
-      <td style="color:#555">${r.englishName||'-'}</td>
-      <td>${r.team}</td>
-      <td>${r.rank||'-'}</td>
-      <td><span class="badge ${tc}">${TYPE_LABEL[r.requestType]||r.requestType}</span></td>
-      <td>${r.departure||'-'}</td>
-      <td>${r.arrival||'-'}</td>
-      <td>${statusBadge}</td>
-      <td>${ticketInfo}</td>
-      <td>${actions}</td>
+      <td style="color:#aaa;white-space:nowrap">${r.submittedAt.slice(0,10)}</td>
+      <td style="font-weight:700;white-space:nowrap">${r.name}</td>
+      <td style="color:#555;white-space:nowrap">${r.englishName||'-'}</td>
+      <td style="white-space:nowrap">${r.team}</td>
+      <td style="white-space:nowrap">${r.rank||'-'}</td>
+      <td><span class="badge ${tc(r.requestType)}" style="white-space:nowrap">${TYPE_LABEL[r.requestType]||r.requestType}</span></td>
+      <td style="white-space:nowrap">${r.departure||'-'}${depTicket}</td>
+      <td style="white-space:nowrap">${r.arrival||'-'}${arrTicket}</td>
+      <td style="white-space:nowrap">${statusBadge(r)}</td>
+      <td style="white-space:nowrap">${actions}</td>
     </tr>`;
   }).join('');
 }
@@ -546,506 +562,6 @@ function exportCSV(){
     r.status==='PENDING'?'검토대기':r.status==='APPROVED'?'발권완료':'반려',
     r.airline||'',r.depTime||'',r.arrTime||'',
     r.reviewer||'',r.reviewedAt?r.reviewedAt.slice(0,10):'',r.reviewNote||''
-  ]));
-  const csv='\uFEFF'+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
-  const a=document.createElement('a');
-  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
-  a.download=`출입국현황_${new Date().toISOString().slice(0,10)}.csv`;
-  a.click();
-}
-
-document.getElementById('reviewModal').addEventListener('click',e=>{
-  if(e.target===document.getElementById('reviewModal'))closeReviewModal();
-});
-</script>
-</body>
-</html>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#f5f6fa;color:#1a1a2e;font-family:'Segoe UI',sans-serif;min-height:100vh}
-.top-bar{background:#fff;border-bottom:1px solid #e0e0e0;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:56px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-.top-bar h1{font-size:16px;font-weight:700;color:#ff6b00}
-.top-bar .sub{font-size:12px;color:#888;margin-left:10px}
-.tab-bar{background:#fff;display:flex;padding:0 24px;border-bottom:1px solid #e0e0e0}
-.tab{padding:14px 24px;font-size:14px;cursor:pointer;border-bottom:3px solid transparent;color:#888;background:none;border-top:none;border-left:none;border-right:none;font-weight:500;transition:all .15s}
-.tab.active{color:#ff6b00;border-bottom-color:#ff6b00;font-weight:700}
-.main{max-width:860px;margin:0 auto;padding:28px 16px 80px}
-.card{background:#fff;border:1px solid #e8e8e8;border-radius:12px;padding:22px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
-.card-title{font-size:14px;font-weight:700;color:#ff6b00;margin-bottom:16px}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.form-group{display:flex;flex-direction:column;gap:6px}
-.form-group.full{grid-column:1/-1}
-label{font-size:12px;color:#666;font-weight:600}
-.req{color:#e74c3c}
-input,select,textarea{background:#fafafa;border:1px solid #ddd;border-radius:8px;color:#1a1a2e;font-size:14px;padding:9px 12px;width:100%;font-family:inherit;transition:border .15s}
-input:focus,select:focus{outline:none;border-color:#ff6b00;background:#fff}
-.btn{padding:9px 22px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid #ddd;background:#fff;color:#555;transition:all .15s}
-.btn-primary{background:#ff6b00;border-color:#ff6b00;color:#fff}
-.btn-primary:hover{background:#e05e00}
-.btn-success{background:#27ae60;border-color:#27ae60;color:#fff}
-.btn-danger-outline{background:#fff;border-color:#e74c3c;color:#e74c3c}
-.btn-danger-outline:hover{background:#e74c3c;color:#fff}
-.btn-sm{padding:5px 14px;font-size:12px}
-.btn-row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
-.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
-.badge-pending{background:#fff8e1;color:#f39c12;border:1px solid #f5d06a}
-.badge-approved{background:#e8f8f0;color:#27ae60;border:1px solid #a3d9b1}
-.badge-rejected{background:#fdecea;color:#e74c3c;border:1px solid #f5aeae}
-.badge-vacation{background:#f0eaff;color:#8e44ad;border:1px solid #c9b3e8}
-.badge-biz{background:#e8f4ff;color:#2980b9;border:1px solid #afd4f0}
-.badge-gray{background:#f0f0f0;color:#666;border:1px solid #ddd}
-.warn-box{background:#fffbea;border:1px solid #ffe082;border-radius:8px;padding:11px 14px;font-size:13px;color:#b8860b;margin-bottom:16px}
-.success-box{background:#eafaf1;border:1px solid #a9dfbf;border-radius:8px;padding:12px 16px;font-size:14px;color:#1e8449;margin-bottom:16px;display:none}
-.info-box{background:#fff8f0;border:1px solid #ffd4a8;border-radius:8px;padding:11px 14px;font-size:13px;color:#cc5500;margin-bottom:16px}
-.type-hint{background:#f0f7ff;border:1px solid #b3d4f5;border-radius:8px;padding:10px 14px;font-size:13px;color:#1a6db5;margin-top:12px;display:none}
-
-/* 신청 유형 버튼 */
-.type-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.type-btn{border:1.5px solid #e0e0e0;border-radius:10px;padding:16px 10px;cursor:pointer;background:#fff;text-align:center;transition:all .15s}
-.type-btn:hover{border-color:#ff6b00;background:#fff8f5}
-.type-btn.selected{border-color:#ff6b00;background:#fff3ec}
-.type-icon{font-size:24px;margin-bottom:6px}
-.type-label{font-size:13px;font-weight:700;color:#333}
-.type-route{font-size:11px;color:#888;margin-top:3px}
-.type-arrow{color:#ff6b00;font-weight:700}
-
-/* 진행 바 */
-.step-bar{display:flex;align-items:center;margin-bottom:24px}
-.step{display:flex;align-items:center;gap:8px;font-size:13px}
-.step-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
-.step.done .step-num{background:#27ae60;color:#fff}
-.step.active .step-num{background:#ff6b00;color:#fff}
-.step.wait .step-num{background:#f0f0f0;color:#aaa;border:1px solid #ddd}
-.step.active .step-label{color:#1a1a2e;font-weight:700}
-.step.done .step-label,.step.wait .step-label{color:#aaa}
-.step-line{flex:1;height:1px;background:#e0e0e0;margin:0 8px}
-
-/* 통계 */
-.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
-.stat{background:#fff;border:1px solid #e8e8e8;border-radius:10px;padding:16px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.04)}
-.stat-n{font-size:28px;font-weight:700;margin-bottom:4px}
-.stat-l{font-size:12px;color:#888}
-
-/* 필터 */
-.filter-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
-.filter-bar input,.filter-bar select{background:#fafafa;border:1px solid #ddd;border-radius:8px;color:#1a1a2e;font-size:13px;padding:7px 10px;width:auto}
-
-/* 테이블 */
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:13px}
-thead tr{background:#fafafa}
-th{padding:10px 12px;text-align:left;font-size:12px;font-weight:700;color:#888;border-bottom:2px solid #e8e8e8;white-space:nowrap}
-td{padding:10px 12px;border-bottom:1px solid #f0f0f0;color:#333;white-space:nowrap}
-tr:last-child td{border-bottom:none}
-tr:hover td{background:#fff8f5}
-
-.section{display:none}
-.section.active{display:block}
-.sync-info{font-size:12px;color:#27ae60;margin-bottom:10px;font-weight:600;min-height:18px}
-
-/* 모달 */
-.modal-bg{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.4);z-index:100;align-items:center;justify-content:center}
-.modal-bg.open{display:flex}
-.modal{background:#fff;border-radius:14px;padding:28px;width:460px;max-width:95vw;box-shadow:0 8px 32px rgba(0,0,0,.15)}
-.modal h3{font-size:16px;font-weight:700;margin-bottom:18px}
-
-@media(max-width:640px){
-  .form-grid{grid-template-columns:1fr}
-  .type-grid{grid-template-columns:repeat(2,1fr)}
-  .stat-row{grid-template-columns:repeat(2,1fr)}
-}
-</style>
-</head>
-<body>
-
-<div class="top-bar">
-  <div style="display:flex;align-items:center">
-    <h1>✈️ BNCP 출입국 신청 시스템</h1>
-    <span class="sub">— BNCP AI Assistant 연동</span>
-  </div>
-  <div style="font-size:13px;color:#888" id="todayDate"></div>
-</div>
-
-<div class="tab-bar">
-  <button class="tab active" onclick="showTab('apply',this)">📋 신청서 작성</button>
-  <button class="tab" onclick="showTab('admin',this)">📊 출입국 현황</button>
-</div>
-
-<div class="main">
-
-  <!-- ① 신청서 작성 -->
-  <div class="section active" id="tab-apply">
-    <div class="step-bar">
-      <div class="step active"><div class="step-num">1</div><span class="step-label">신청 정보 입력</span></div>
-      <div class="step-line"></div>
-      <div class="step wait"><div class="step-num">2</div><span class="step-label">담당자 검토</span></div>
-      <div class="step-line"></div>
-      <div class="step wait"><div class="step-num">3</div><span class="step-label">여행사 발권</span></div>
-      <div class="step-line"></div>
-      <div class="step wait"><div class="step-num">4</div><span class="step-label">발권 완료</span></div>
-    </div>
-
-    <div class="warn-box">⚠️ 휴가·부임·귀임·출장 시 <strong>최소 4주 전</strong> 신청하세요.</div>
-    <div id="applySuccess" class="success-box"></div>
-
-    <!-- 신청자 정보 -->
-    <div class="card">
-      <div class="card-title">👤 신청자 정보</div>
-      <div class="form-grid">
-        <div class="form-group">
-          <label>이름 (국문) <span class="req">*</span></label>
-          <input type="text" id="f_name" placeholder="홍길동">
-        </div>
-        <div class="form-group">
-          <label>영문명 (여권 기준) <span class="req">*</span></label>
-          <input type="text" id="f_englishName" placeholder="HONG GILDONG" oninput="this.value=this.value.toUpperCase()">
-        </div>
-        <div class="form-group">
-          <label>소속팀 <span class="req">*</span></label>
-          <select id="f_team">
-            <option value="">선택</option>
-            <option>공사팀</option><option>사업관리팀</option><option>관리재경팀</option>
-            <option>경호경비팀</option><option>이라크지사</option><option>이라크사업실</option>
-            <option>(협)한화H&R</option><option>(협)LS ELECTRIC</option><option>(협)한화시스템</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>직급</label>
-          <select id="f_rank">
-            <option value="">선택</option>
-            <option>상무</option><option>부장</option><option>차장</option>
-            <option>과장</option><option>대리</option><option>사원</option><option>주방장</option><option>소장</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <!-- 신청 유형 -->
-    <div class="card">
-      <div class="card-title">✈️ 신청 유형 <span class="req">*</span></div>
-      <div class="type-grid">
-        <div class="type-btn" onclick="selectType('vacation',this)">
-          <div class="type-icon">🏖️</div>
-          <div class="type-label">휴가 / 복귀</div>
-          <div class="type-route">이라크 <span class="type-arrow">↔</span> 한국</div>
-        </div>
-        <div class="type-btn" onclick="selectType('assignment',this)">
-          <div class="type-icon">🆕</div>
-          <div class="type-label">부임</div>
-          <div class="type-route">한국 <span class="type-arrow">→</span> 이라크</div>
-        </div>
-        <div class="type-btn" onclick="selectType('repatriate',this)">
-          <div class="type-icon">🏠</div>
-          <div class="type-label">귀임</div>
-          <div class="type-route">이라크 <span class="type-arrow">→</span> 한국 (영구)</div>
-        </div>
-        <div class="type-btn" onclick="selectType('biz',this)">
-          <div class="type-icon">💼</div>
-          <div class="type-label">출장</div>
-          <div class="type-route">이라크 <span class="type-arrow">↔</span> 한국</div>
-        </div>
-      </div>
-      <input type="hidden" id="f_type">
-      <div id="typeHint" class="type-hint"></div>
-    </div>
-
-    <!-- 일정 -->
-    <div class="card">
-      <div class="card-title">📅 출입국 일정</div>
-      <div class="form-grid">
-        <div class="form-group">
-          <label id="lbl_dep">이라크 출발일 <span class="req">*</span></label>
-          <input type="date" id="f_departure">
-        </div>
-        <div class="form-group">
-          <label id="lbl_arr">이라크 도착일</label>
-          <input type="date" id="f_arrival">
-        </div>
-        <div class="form-group">
-          <label>출국사유</label>
-          <select id="f_reason">
-            <option>휴가</option><option>부임</option><option>귀임</option><option>출장</option>
-          </select>
-        </div>
-        <div class="form-group full">
-          <label>비고 / 특이사항</label>
-          <input type="text" id="f_note" placeholder="예: 경조사 긴급 발권, 보딩패스 첨부 필요 등">
-        </div>
-      </div>
-    </div>
-
-    <div class="btn-row">
-      <button class="btn" onclick="resetForm()">초기화</button>
-      <button class="btn btn-primary" onclick="submitRequest()">신청 제출 →</button>
-    </div>
-  </div>
-
-  <!-- ② 출입국 현황 -->
-  <div class="section" id="tab-admin">
-    <div class="stat-row" id="adminStats">
-      <div class="stat"><div class="stat-n" style="color:#f39c12">-</div><div class="stat-l">검토 대기</div></div>
-      <div class="stat"><div class="stat-n" style="color:#27ae60">-</div><div class="stat-l">승인</div></div>
-      <div class="stat"><div class="stat-n" style="color:#e74c3c">-</div><div class="stat-l">반려</div></div>
-      <div class="stat"><div class="stat-n" style="color:#333">-</div><div class="stat-l">전체</div></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">🔍 조회 및 처리</div>
-      <div class="filter-bar">
-        <select id="filterStatus"><option value="">전체 상태</option><option value="PENDING">검토 대기</option><option value="APPROVED">승인</option><option value="REJECTED">반려</option></select>
-        <select id="filterType"><option value="">전체 유형</option><option value="vacation">휴가/복귀</option><option value="assignment">부임</option><option value="repatriate">귀임</option><option value="biz">출장</option></select>
-        <select id="filterTeam"><option value="">전체 팀</option><option>공사팀</option><option>사업관리팀</option><option>관리재경팀</option><option>경호경비팀</option><option>이라크지사</option></select>
-        <input type="text" id="filterName" placeholder="이름 검색" style="width:110px">
-        <button class="btn btn-primary btn-sm" onclick="loadAdminList()">조회</button>
-        <button class="btn btn-sm" onclick="exportCSV()">📥 CSV</button>
-      </div>
-      <div id="syncInfo" class="sync-info"></div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>신청일</th><th>이름</th><th>영문명</th><th>팀</th><th>직급</th><th>유형</th>
-              <th>이라크 출발일</th><th>이라크 도착일</th><th>상태</th><th>처리</th>
-            </tr>
-          </thead>
-          <tbody id="adminTbody">
-            <tr><td colspan="10" style="text-align:center;padding:32px;color:#aaa">조회 버튼을 눌러 현황을 불러오세요.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-    <div class="info-box">💡 <strong>승인</strong> 시 BNCP AI Assistant 출입국 현황과 AI 답변에 자동으로 반영됩니다.</div>
-  </div>
-
-</div>
-
-<!-- 승인/반려 모달 -->
-<div class="modal-bg" id="reviewModal">
-  <div class="modal">
-    <h3 id="modalTitle">신청 처리</h3>
-    <div class="form-group" style="margin-bottom:12px">
-      <label>담당자 이름</label>
-      <input type="text" id="modalReviewer" placeholder="처리 담당자 이름">
-    </div>
-    <div class="form-group" style="margin-bottom:12px">
-      <label>발권 항공편 (승인 시)</label>
-      <input type="text" id="modalAirline" placeholder="예: EK 944 / TK 842">
-    </div>
-    <div class="form-group" style="margin-bottom:20px">
-      <label>메모 (선택)</label>
-      <input type="text" id="modalNote" placeholder="특이사항 등">
-    </div>
-    <div class="btn-row" style="margin-top:0">
-      <button class="btn" onclick="closeReviewModal()">취소</button>
-      <button class="btn" id="modalConfirmBtn" onclick="confirmReview()">확인</button>
-    </div>
-  </div>
-</div>
-
-<script>
-const API = 'https://odd-butterfly-b936.chogak1449.workers.dev';
-let allRequests = [];
-let currentReviewId = '';
-let currentReviewAction = '';
-
-const TYPE_LABEL = { vacation:'휴가/복귀', assignment:'부임', repatriate:'귀임', biz:'출장' };
-const TYPE_HINT = {
-  vacation:'이라크↔한국 왕복. 이라크 출발일 = 휴가 시작일. 이라크 도착일 = 복귀일. 전자결재 필수.',
-  assignment:'한국→이라크 신규·재부임. 건강보험 정지 신청 병행 필요.',
-  repatriate:'이라크→한국 영구 복귀. 건강보험 복귀 신청 병행 필요.',
-  biz:'이라크↔한국 출장. 팀장 사전 승인 필요.'
-};
-
-document.getElementById('todayDate').textContent = new Date().toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
-
-function showTab(id,btn){
-  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  document.getElementById('tab-'+id).classList.add('active');
-  btn.classList.add('active');
-  if(id==='admin') loadAdminList();
-}
-
-function selectType(val,el){
-  document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('selected'));
-  el.classList.add('selected');
-  document.getElementById('f_type').value=val;
-
-  const depLabel=document.getElementById('lbl_dep');
-  const arrLabel=document.getElementById('lbl_arr');
-  const depInput=document.getElementById('f_departure');
-  const arrInput=document.getElementById('f_arrival');
-
-  // 모두 초기화
-  depInput.disabled=false;depInput.style.opacity='1';depInput.value='';
-  arrInput.disabled=false;arrInput.style.opacity='1';arrInput.value='';
-
-  if(val==='assignment'){
-    // 부임: 이라크 도착일만 입력, 출발일 비활성
-    depLabel.innerHTML='이라크 출발일';
-    arrLabel.innerHTML='이라크 도착일 <span class="req">*</span>';
-    depInput.disabled=true;depInput.style.opacity='0.35';
-  } else if(val==='repatriate'){
-    // 귀임: 이라크 출발일만 입력, 도착일 비활성
-    depLabel.innerHTML='이라크 출발일(귀임) <span class="req">*</span>';
-    arrLabel.innerHTML='이라크 도착일';
-    arrInput.disabled=true;arrInput.style.opacity='0.35';
-  } else {
-    depLabel.innerHTML='이라크 출발일 <span class="req">*</span>';
-    arrLabel.innerHTML='이라크 도착일';
-  }
-
-  const hint=document.getElementById('typeHint');
-  hint.style.display='block';
-  hint.textContent='💡 '+TYPE_HINT[val];
-}
-
-function resetForm(){
-  ['f_name','f_englishName','f_departure','f_arrival','f_note'].forEach(id=>document.getElementById(id).value='');
-  ['f_team','f_rank','f_reason'].forEach(id=>document.getElementById(id).selectedIndex=0);
-  document.getElementById('f_type').value='';
-  document.getElementById('f_departure').disabled=false;document.getElementById('f_departure').style.opacity='1';
-  document.getElementById('f_arrival').disabled=false;document.getElementById('f_arrival').style.opacity='1';
-  document.getElementById('lbl_dep').innerHTML='이라크 출발일 <span class="req">*</span>';
-  document.getElementById('lbl_arr').textContent='이라크 도착일';
-  document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('selected'));
-  document.getElementById('typeHint').style.display='none';
-  document.getElementById('applySuccess').style.display='none';
-}
-
-async function submitRequest(){
-  const name=document.getElementById('f_name').value.trim();
-  const englishName=document.getElementById('f_englishName').value.trim();
-  const team=document.getElementById('f_team').value;
-  const requestType=document.getElementById('f_type').value;
-  const departure=document.getElementById('f_departure').value;
-  if(!name){alert('이름을 입력해주세요.');return;}
-  if(!englishName){alert('영문명을 입력해주세요.');return;}
-  if(!team){alert('소속팀을 선택해주세요.');return;}
-  if(!requestType){alert('신청 유형을 선택해주세요.');return;}
-  // 부임: 도착일 필수 / 귀임: 출발일 필수 / 나머지: 출발일 필수
-  if(requestType==='assignment'){
-    if(!document.getElementById('f_arrival').value){alert('이라크 도착일을 입력해주세요.');return;}
-  } else {
-    if(!departure){alert('이라크 출발일을 입력해주세요.');return;}
-  }
-
-  const btn=event.target;btn.disabled=true;btn.textContent='신청 중...';
-  try{
-    const res=await fetch(API,{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({type:'immigration_request_submit',data:{
-        name,englishName,team,
-        rank:document.getElementById('f_rank').value,
-        requestType,departure,
-        arrival:document.getElementById('f_arrival').value,
-        reason:document.getElementById('f_reason').value,
-        note:document.getElementById('f_note').value,
-      }})
-    });
-    const data=await res.json();
-    if(!data.success) throw new Error(data.error);
-    const box=document.getElementById('applySuccess');
-    box.style.display='block';
-    box.textContent=`✅ 신청이 접수되었습니다! (${name} / ${TYPE_LABEL[requestType]}) 담당자 검토 후 발권이 진행됩니다.`;
-    window.scrollTo(0,0);resetForm();box.style.display='block';
-  }catch(e){alert('신청 실패: '+e.message);}
-  finally{btn.disabled=false;btn.textContent='신청 제출 →';}
-}
-
-async function loadAdminList(){
-  const tbody=document.getElementById('adminTbody');
-  tbody.innerHTML='<tr><td colspan="10" style="text-align:center;padding:32px;color:#aaa">불러오는 중...</td></tr>';
-  try{
-    const res=await fetch(`${API}?type=immigration_requests_list`);
-    const data=await res.json();
-    if(!data.success) throw new Error(data.error);
-    allRequests=data.requests;
-    renderTable();updateStats();
-  }catch(e){
-    tbody.innerHTML=`<tr><td colspan="10" style="text-align:center;padding:32px;color:#e74c3c">로드 실패: ${e.message}</td></tr>`;
-  }
-}
-
-function renderTable(){
-  const sf=document.getElementById('filterStatus').value;
-  const tf=document.getElementById('filterType').value;
-  const teamF=document.getElementById('filterTeam').value;
-  const nf=document.getElementById('filterName').value.trim();
-  const filtered=allRequests.filter(r=>(!sf||r.status===sf)&&(!tf||r.requestType===tf)&&(!teamF||r.team===teamF)&&(!nf||r.name.includes(nf)));
-  const tbody=document.getElementById('adminTbody');
-  if(!filtered.length){tbody.innerHTML='<tr><td colspan="10" style="text-align:center;padding:32px;color:#aaa">조회 결과가 없습니다.</td></tr>';return;}
-  tbody.innerHTML=filtered.map(r=>`
-    <tr>
-      <td style="color:#aaa">${r.submittedAt.slice(0,10)}</td>
-      <td style="font-weight:700">${r.name}</td>
-      <td style="color:#555">${r.englishName||'-'}</td>
-      <td>${r.team}</td><td>${r.rank||'-'}</td>
-      <td><span class="badge ${r.requestType==='vacation'?'badge-vacation':r.requestType==='biz'?'badge-biz':'badge-gray'}">${TYPE_LABEL[r.requestType]||r.requestType}</span></td>
-      <td>${r.departure||'-'}</td>
-      <td>${r.arrival||'-'}</td>
-      <td><span class="badge ${r.status==='PENDING'?'badge-pending':r.status==='APPROVED'?'badge-approved':'badge-rejected'}">${r.status==='PENDING'?'검토 대기':r.status==='APPROVED'?'승인':'반려'}</span></td>
-      <td>${r.status==='PENDING'
-        ?`<button class="btn btn-sm btn-success" onclick="openReview('${r.id}','approve')" style="margin-right:4px">승인</button><button class="btn btn-sm btn-danger-outline" onclick="openReview('${r.id}','reject')">반려</button>`
-        :`<span style="font-size:11px;color:#aaa">${r.airline?'✈️ '+r.airline+'<br>':''} ${r.reviewer||''} ${r.reviewedAt?r.reviewedAt.slice(0,10):''}</span>`
-      }</td>
-    </tr>
-  `).join('');
-}
-
-function updateStats(){
-  const s=document.getElementById('adminStats');
-  s.children[0].querySelector('.stat-n').textContent=allRequests.filter(r=>r.status==='PENDING').length;
-  s.children[1].querySelector('.stat-n').textContent=allRequests.filter(r=>r.status==='APPROVED').length;
-  s.children[2].querySelector('.stat-n').textContent=allRequests.filter(r=>r.status==='REJECTED').length;
-  s.children[3].querySelector('.stat-n').textContent=allRequests.length;
-}
-
-function openReview(id,action){
-  currentReviewId=id;currentReviewAction=action;
-  document.getElementById('modalTitle').textContent=action==='approve'?'✅ 신청 승인':'❌ 신청 반려';
-  const btn=document.getElementById('modalConfirmBtn');
-  btn.textContent=action==='approve'?'승인 확인':'반려 확인';
-  btn.className=action==='approve'?'btn btn-success':'btn btn-danger-outline';
-  document.getElementById('modalReviewer').value='';
-  document.getElementById('modalAirline').value='';
-  document.getElementById('modalNote').value='';
-  document.getElementById('reviewModal').classList.add('open');
-}
-function closeReviewModal(){document.getElementById('reviewModal').classList.remove('open');}
-
-async function confirmReview(){
-  const reviewer=document.getElementById('modalReviewer').value.trim()||'담당자';
-  const airline=document.getElementById('modalAirline').value.trim();
-  const reviewNote=document.getElementById('modalNote').value.trim();
-  const btn=document.getElementById('modalConfirmBtn');
-  btn.disabled=true;btn.textContent='처리 중...';
-  try{
-    const res=await fetch(API,{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        type:currentReviewAction==='approve'?'immigration_request_approve':'immigration_request_reject',
-        id:currentReviewId,reviewer,airline,reviewNote
-      })
-    });
-    const data=await res.json();
-    if(!data.success) throw new Error(data.error);
-    closeReviewModal();
-    if(currentReviewAction==='approve'){
-      document.getElementById('syncInfo').textContent='✅ 승인 완료. BNCP AI Assistant 출입국 현황에 자동 반영되었습니다. ('+new Date().toLocaleTimeString('ko-KR')+')';
-    }
-    await loadAdminList();
-  }catch(e){alert('처리 실패: '+e.message);}
-  finally{btn.disabled=false;}
-}
-
-function exportCSV(){
-  const rows=[['신청일','이름','영문명','팀','직급','유형','이라크 출발일','이라크 도착일','상태','항공편','담당자','처리일','메모']];
-  allRequests.forEach(r=>rows.push([
-    r.submittedAt.slice(0,10),r.name,r.englishName||'',r.team,r.rank,
-    TYPE_LABEL[r.requestType]||r.requestType,r.departure||'',r.arrival||'',
-    r.status==='PENDING'?'검토대기':r.status==='APPROVED'?'승인':'반려',
-    r.airline||'',r.reviewer||'',r.reviewedAt?r.reviewedAt.slice(0,10):'',r.reviewNote||''
   ]));
   const csv='\uFEFF'+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
   const a=document.createElement('a');
