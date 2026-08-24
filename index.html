@@ -560,10 +560,10 @@ function renderTable(){
   tbody.innerHTML=filtered.map(r=>{
     // 이라크 출발일 + 출발 항공편
     const depTicket = r.status==='APPROVED'&&r.depAirline
-      ? `<div style="margin-top:4px;font-size:12px;color:#1a6db5;font-weight:600">✈️ ${r.depAirline}</div>${r.depTime2?`<div style="font-size:11px;color:#555">출발 ${r.depTime2}</div>`:''}`
+      ? `<div style="margin-top:4px;font-size:12px;color:#1a6db5;font-weight:600">✈️ ${r.depAirline}</div>${(r.depTime2||r.depTime)?`<div style="font-size:11px;color:#555">출발 ${r.depTime2||r.depTime}</div>`:''}`
       : '';
     const arrTicket = r.status==='APPROVED'&&r.arrAirline
-      ? `<div style="margin-top:4px;font-size:12px;color:#2980b9;font-weight:600">✈️ ${r.arrAirline}</div>${r.arrArrTime?`<div style="font-size:11px;color:#555">도착 ${r.arrArrTime}</div>`:''}`
+      ? `<div style="margin-top:4px;font-size:12px;color:#2980b9;font-weight:600">✈️ ${r.arrAirline}</div>${(r.arrArrTime||r.arrTime)?`<div style="font-size:11px;color:#555">도착 ${r.arrArrTime||r.arrTime}</div>`:''}`
       : '';
 
     const actions=r.status==='PENDING'
